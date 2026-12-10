@@ -1,7 +1,7 @@
 # EVM Bot V3 — LXC Edition
 
-Made by **EVILSAAD**
-Repo: https://github.com/evilsaad0-hash/vps-deploy-bot-v1.git
+Made by **SHADOWBOSSALT**
+Repo: https://github.com/shadowboss092-design/NVM-v3
 
 Fully automated Discord bot for managing LXC/LXD-based VPS containers — creation, resizing, suspension, port forwarding, multi-node support, and admin controls, all from Discord.
 
@@ -17,7 +17,7 @@ Fully automated Discord bot for managing LXC/LXD-based VPS containers — creati
 Clone the repo and run the installer as root:
 
 ```bash
-git clone https://github.com/evilsaad0-hash/evm-v3.git
+git clone https://github.com/shadowboss092-design/NVM-v3
 cd evm-v3
 chmod +x install.sh
 sudo ./install.sh
