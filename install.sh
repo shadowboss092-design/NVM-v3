@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-#  Evil Vps V1 — Installer
+#  Proxy VPS — Installer
 #  Sets up LXD/LXC, Python deps, systemd service for bot.py
 # ============================================================
 
@@ -23,34 +23,33 @@ rainbow_line() {
 }
 
 ascii_banner() {
-    echo -e "${MAG}"
+    echo -e "${CYN}"
     cat <<'ART'
+██████╗ ██████╗  ██████╗ ██╗  ██╗██╗   ██╗
+██╔══██╗██╔══██╗██╔═══██╗╚██╗██╔╝╚██╗ ██╔╝
+██████╔╝██████╔╝██║   ██║ ╚███╔╝  ╚████╔╝
+██╔═══╝ ██╔══██╗██║   ██║ ██╔██╗   ╚██╔╝
+██║     ██║  ██║╚██████╔╝██╔╝ ██╗   ██║
+╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝   ╚═╝
 
- ███████╗██╗   ██╗██╗██╗      ███████╗ █████╗  █████╗ ██████╗
- ██╔════╝██║   ██║██║██║      ██╔════╝██╔══██╗██╔══██╗██╔══██╗
- █████╗  ██║   ██║██║██║      ███████╗███████║███████║██║  ██║
- ██╔══╝  ╚██╗ ██╔╝██║██║      ╚════██║██╔══██║██╔══██║██║  ██║
- ███████╗ ╚████╔╝ ██║███████╗ ███████║██║  ██║██║  ██║██████╔╝
- ╚══════╝  ╚═══╝  ╚═╝╚══════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝
-
-                     ██╗   ██╗██████╗ ███████╗    
-                     ██║   ██║██╔══██╗██╔════╝    
-                     ██║   ██║██████╔╝███████╗   
-                     ╚██╗ ██╔╝██╔═══╝ ╚════██║    
-                      ╚████╔╝ ██║     ███████║    
-                        ╚═══╝  ╚═╝     ╚══════╝    
+██╗   ██╗██████╗ ███████╗
+██║   ██║██╔══██╗██╔════╝
+██║   ██║██████╔╝███████╗
+╚██╗ ██╔╝██╔═══╝ ╚════██║
+ ╚████╔╝ ██║     ███████║
+  ╚═══╝  ╚═╝     ╚══════╝
 ART
-    echo -e "${CYN}                 >>> VPS DISCORD BOT INSTALLER <<<${NC}"
-    echo -e "${YEL}                         MADE BY EVILSAAD${NC}\n"
+    echo -e "${CYN}                 >>> PROXY VPS DISCORD BOT INSTALLER <<<${NC}"
+    echo -e "${YEL}                    POWERED BY PROXYNODES${NC}\n"
 }
 
 banner() {
     clear
     ascii_banner
     echo -e "${WHT}  ─────────────────────────────────────────────────────────────${NC}"
-    echo -e "  ${CYN}Fully Automated LXC/LXD VPS Discord Bot Installer${NC}"
+    echo -e "  ${CYN}ProxyNodes | Fully Automated LXC/LXD VPS Discord Bot Installer${NC}"
     echo -e "  ${CYN}Ubuntu & Debian supported | Fast setup${NC}"
-    echo -e "  ${MAG}Made by EvilSaad${NC}  |  ${BLU}github.com/evilsaad0-hash/evm-v3${NC}"
+    echo -e "  ${MAG}Powered by ProxyNodes${NC}  |  ${BLU}github.com/shadowboss092-design/NVM-v3${NC}"
     echo -e "${WHT}  ─────────────────────────────────────────────────────────────${NC}\n"
 }
 
@@ -249,7 +248,7 @@ create_service() {
     step "Creating systemd service..."
     cat > /etc/systemd/system/bot.service <<EOF
 [Unit]
-Description=EVILSAAD VPS Discord Bot
+Description=ProxyNodes VPS Discord Bot
 Wants=network-online.target
 After=network-online.target snap.lxd.daemon.service
 
@@ -262,7 +261,7 @@ RestartSec=5
 TimeoutStartSec=180
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-/root/.env
-Environment=BOT_NAME=EVM-V3
+Environment=BOT_NAME=PROXY-VPS
 
 [Install]
 WantedBy=multi-user.target
