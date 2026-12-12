@@ -1,4 +1,4 @@
-# EVM Bot V3 — LXC Edition
+# NVM Bot V3 — LXC Edition
 
 Made by **SHADOWBOSSALT**
 Repo: https://github.com/shadowboss092-design/NVM-v3
