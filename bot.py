@@ -111,9 +111,9 @@ _ai_agent_state: Dict[str, Any] = {
 _ai_agent_last_repair: Dict[str, float] = {}
 _ai_agent_lock = asyncio.Lock()
 BOT_DEVELOPER = os.getenv('BOT_DEVELOPER', 'rehan.404')
-BOT_THUMBNAIL_URL = os.getenv('BOT_THUMBNAIL_URL', 'https://cdn.discordapp.com/attachments/1421391605012627497/1571058682882564136/file_00000000d0208211a03e73df9a707fcb.png?ex=6af959ea&is=6af8086a&hm=15faaaff400fedd00e66c1291a7b973a69ab9505fd02fcff763a485c798967ee&')
+BOT_THUMBNAIL_URL = os.getenv('BOT_THUMBNAIL_URL', 'https://i.postimg.cc/yxTCX5PN/ce77d24e-a21f-4523-8cc5-6721f59bbe64.png')
 BOT_ICON_URL = os.getenv('BOT_ICON_URL', BOT_THUMBNAIL_URL)
-BOT_BANNER_URL = os.getenv('BOT_BANNER_URL', 'https://cdn.discordapp.com/attachments/1421391605012627497/1571058682882564136/file_00000000d0208211a03e73df9a707fcb.png?ex=6af959ea&is=6af8086a&hm=15faaaff400fedd00e66c1291a7b973a69ab9505fd02fcff763a485c798967ee&')
+BOT_BANNER_URL = os.getenv('BOT_BANNER_URL', 'https://i.postimg.cc/yxTCX5PN/ce77d24e-a21f-4523-8cc5-6721f59bbe64.png')
 
 # VPS Expiration Settings
 DEFAULT_VPS_EXPIRATION_DAYS = int(os.getenv('DEFAULT_VPS_EXPIRATION_DAYS', '30'))
