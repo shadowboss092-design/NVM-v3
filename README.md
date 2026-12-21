@@ -18,7 +18,7 @@ Clone the repo and run the installer as root:
 
 ```bash
 git clone https://github.com/shadowboss092-design/NVM-v3
-cd evm-v3
+cd NVM-v3
 chmod +x install.sh
 sudo ./install.sh
 ```
