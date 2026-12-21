@@ -6451,6 +6451,8 @@ class ManageView(discord.ui.View):
                         # terminal unusable or make link discovery race the startup.
                         install_script = r"""
 set -eu
+export HOME=/root
+export PATH="/root/.local/bin:/usr/local/bin:$PATH"
 export DEBIAN_FRONTEND=noninteractive
 if command -v apt-get >/dev/null 2>&1; then
   apt-get update -y >/dev/null 2>&1 || true
@@ -6475,10 +6477,12 @@ curl -sSf https://sshx.io/get | sh
                             logger.warning(f"SSHX install may have failed for {cn}: rc={rc} err={err_i[:500]}")
                         # Re-check path after install
                         check_out2, _, _ = await shell(
-                            f"{LXC_CMD} exec {cn} -- bash -c 'command -v sshx || ls /root/.local/bin/sshx 2>/dev/null || ls /usr/local/bin/sshx 2>/dev/null'",
+                            f"{LXC_CMD} exec {cn} -- bash -lc 'export HOME=/root PATH=/root/.local/bin:/usr/local/bin:$PATH; if command -v sshx >/dev/null 2>&1; then command -v sshx; elif [ -x /root/.local/bin/sshx ]; then printf /root/.local/bin/sshx; elif [ -x /usr/local/bin/sshx ]; then printf /usr/local/bin/sshx; fi'",
                             timeout=10
                         )
-                        sshx_bin = check_out2.strip().splitlines()[0].strip() if check_out2.strip() else "sshx"
+                        sshx_bin = check_out2.strip().splitlines()[0].strip() if check_out2.strip() else ""
+                        if not sshx_bin:
+                            raise RuntimeError(f"SSHX install did not create an executable in {cn}: {(out_i + chr(10) + err_i)[-1200:]}")
 
                     # Step 2: Read an existing SSHX link.
                     # Do not spawn a foreground sshx subprocess here: the old code
@@ -6506,7 +6510,10 @@ curl -sSf https://sshx.io/get | sh
                         # real PTY, which is required for interactive shell input.
                         launch_script = f"""
 set -eu
+export HOME=/root
+export PATH="/root/.local/bin:/usr/local/bin:$PATH"
 SSHX_BIN={shlex.quote(sshx_bin)}
+[ -x "$SSHX_BIN" ] || {{ echo "SSHX_ERROR=missing_executable:$SSHX_BIN"; exit 22; }}
 if [ -f /tmp/sshx.pid ]; then kill "$(cat /tmp/sshx.pid)" >/dev/null 2>&1 || true; fi
 rm -f /tmp/sshx.log /tmp/sshx.pid
 if [ -s /tmp/sshx.pid ]; then kill "$(cat /tmp/sshx.pid)" >/dev/null 2>&1 || true; fi; rm -f /tmp/sshx.pid
