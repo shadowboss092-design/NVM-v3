@@ -247,6 +247,7 @@ async def vps_password(interaction: discord.Interaction, vps_id: int):
         return
     await interaction.response.defer(ephemeral=True)
     try:
+        dm_channel = await interaction.user.create_dm()
         password = core.generate_strong_password()
         ok, result = await core.configure_ssh(
             str(vps["container_name"]), int(vps.get("node_id") or 1), password
@@ -254,7 +255,7 @@ async def vps_password(interaction: discord.Interaction, vps_id: int):
         if not ok:
             raise RuntimeError(str(result))
         try:
-            await interaction.user.send(
+            await dm_channel.send(
                 f"ProxyNodes VPS `#{vps_id}` root password has been regenerated.\n"
                 f"Username: `root`\nPassword: `{password}`"
             )
@@ -273,9 +274,160 @@ async def vps_password(interaction: discord.Interaction, vps_id: int):
         )
 
 
+
+@vps_group.command(name="renew", description="Renew your VPS using the configured renewal policy")
+@app_commands.describe(vps_id="Numeric VPS ID")
+async def vps_renew(interaction: discord.Interaction, vps_id: int):
+    vps = _get_vps(interaction.user.id, vps_id)
+    if not vps:
+        await interaction.response.send_message(
+            "VPS not found or you do not have permission to renew it.", ephemeral=True
+        )
+        return
+    await interaction.response.defer(ephemeral=True)
+    try:
+        ok, message = await core.process_vps_renewal(
+            vps, getattr(core, "VPS_RENEWAL_DAYS", 30), user_initiated=True
+        )
+        if ok:
+            await interaction.followup.send(message, ephemeral=True)
+        else:
+            await interaction.followup.send(message, ephemeral=True)
+    except Exception as exc:
+        await interaction.followup.send(
+            f"Renewal failed: `{str(exc)[:900]}`", ephemeral=True
+        )
+
+
+@vps_group.command(name="stats", description="Show live resource statistics for your VPS")
+@app_commands.describe(vps_id="Numeric VPS ID")
+async def vps_stats(interaction: discord.Interaction, vps_id: int):
+    vps = _get_vps(interaction.user.id, vps_id)
+    if not vps:
+        await interaction.response.send_message(
+            "VPS not found or you do not have permission to view it.", ephemeral=True
+        )
+        return
+    await interaction.response.defer(ephemeral=True)
+    try:
+        name = str(vps["container_name"])
+        node_id = int(vps.get("node_id") or 1)
+        state, info = await _actual_state(vps)
+        usage = "Live usage is not exposed by the current node adapter."
+        try:
+            stats = await core.get_container_stats(name, node_id)
+            if isinstance(stats, dict):
+                usage = "\\n".join(
+                    f"{key}: **{value}**" for key, value in stats.items()
+                )[:1500]
+        except Exception:
+            pass
+        embed = _dashboard_embed(vps, state)
+        embed.add_field(name="LIVE USAGE", value=usage, inline=False)
+        await interaction.followup.send(embed=embed, ephemeral=True)
+    except Exception as exc:
+        await interaction.followup.send(
+            f"Stats query failed: `{str(exc)[:900]}`", ephemeral=True
+        )
+
+
+@vps_group.command(name="about", description="Show ProxyNodes SHADOW VPS information")
+async def vps_about(interaction: discord.Interaction):
+    embed = discord.Embed(
+        title="ProxyNodes • SHADOW VPS",
+        description="Real LXC/LXD VPS management from Discord.\n\n"
+                    "Developer: **ShadowBossALT**",
+        colour=discord.Colour.from_rgb(0, 190, 220),
+    )
+    embed.add_field(name="Commands", value="`/vps list` • `/vps info` • `/vps manage`\n"
+                    "`/vps stats` • `/vps password` • `/vps renew`", inline=False)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+invites_command = app_commands.Command(
+    name="invites",
+    description="Show your valid invites and the next VPS reward",
+    callback=None,
+)
+
+
+async def _invites_callback(interaction: discord.Interaction):
+    if interaction.guild_id is None:
+        await interaction.response.send_message(
+            "Use this command inside your Discord server.", ephemeral=True
+        )
+        return
+    conn = core.get_db()
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) FROM invite_referrals "
+            "WHERE guild_id=? AND inviter_id=? AND left_at IS NULL",
+            (str(interaction.guild_id), str(interaction.user.id)),
+        ).fetchone()
+        valid = int(row[0] or 0)
+        next_reward = conn.execute(
+            "SELECT min_invites, ram_gb, cpu_cores, disk_gb, name "
+            "FROM invite_rewards WHERE enabled=1 AND min_invites>? "
+            "ORDER BY min_invites LIMIT 1",
+            (valid,),
+        ).fetchone()
+    finally:
+        conn.close()
+    if next_reward:
+        remaining = int(next_reward["min_invites"]) - valid
+        next_text = (
+            f"**{remaining}** more valid invite(s)\n"
+            f"Reward: **{next_reward['ram_gb']}GB RAM / "
+            f"{next_reward['cpu_cores']} CPU / {next_reward['disk_gb']}GB Disk**"
+        )
+    else:
+        next_text = "You have reached every currently enabled reward tier."
+    embed = discord.Embed(
+        title="ProxyNodes • Invite Rewards",
+        description=f"Valid invites: **{valid}**\n\nNext reward:\n{next_text}",
+        colour=discord.Colour.from_rgb(0, 190, 220),
+    )
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+invites_command.callback = _invites_callback
+
+
+admin_group = app_commands.Group(name="admin", description="ProxyNodes administrator tools")
+
+
+@admin_group.command(name="nodes", description="List configured VPS nodes")
+async def admin_nodes(interaction: discord.Interaction):
+    if not _is_admin(interaction.user.id):
+        await interaction.response.send_message("Administrator permission required.", ephemeral=True)
+        return
+    try:
+        nodes = core.get_nodes()
+        lines = [
+            f"**{node.get('name', 'Node')}** — "
+            f"{'Local' if node.get('is_local') else 'Remote'} — "
+            f"Capacity: {node.get('total_vps', 'Unknown')} VPS"
+            for node in nodes
+        ]
+        embed = discord.Embed(
+            title="ProxyNodes • Node Inventory",
+            description="\\n".join(lines) or "No nodes configured.",
+            colour=discord.Colour.from_rgb(0, 190, 220),
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+    except Exception as exc:
+        await interaction.response.send_message(
+            f"Could not list nodes: `{str(exc)[:900]}`", ephemeral=True
+        )
+
+
 async def setup(bot: commands.Bot):
     if not any(c.name == "vps" for c in bot.tree.get_commands()):
         bot.tree.add_command(vps_group)
+    if not any(c.name == "admin" for c in bot.tree.get_commands()):
+        bot.tree.add_command(admin_group)
+    if not any(c.name == "invites" for c in bot.tree.get_commands()):
+        bot.tree.add_command(invites_command)
 
     @bot.listen("on_ready")
     async def _proxynodes_sync_slash_commands():
