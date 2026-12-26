@@ -236,45 +236,6 @@ async def vps_manage(interaction: discord.Interaction, vps_id: int):
         )
 
 
-@vps_group.command(name="password", description="Regenerate the root password and send it privately")
-@app_commands.describe(vps_id="Numeric VPS ID")
-async def vps_password(interaction: discord.Interaction, vps_id: int):
-    vps = _get_vps(interaction.user.id, vps_id)
-    if not vps:
-        await interaction.response.send_message(
-            "VPS not found or you do not have permission to access it.", ephemeral=True
-        )
-        return
-    await interaction.response.defer(ephemeral=True)
-    try:
-        dm_channel = await interaction.user.create_dm()
-        password = core.generate_strong_password()
-        ok, result = await core.configure_ssh(
-            str(vps["container_name"]), int(vps.get("node_id") or 1), password
-        )
-        if not ok:
-            raise RuntimeError(str(result))
-        try:
-            await dm_channel.send(
-                f"ProxyNodes VPS `#{vps_id}` root password has been regenerated.\n"
-                f"Username: `root`\nPassword: `{password}`"
-            )
-        except discord.Forbidden:
-            await interaction.followup.send(
-                "Your DMs are closed. Open DMs and run this command again; the new password was not delivered.",
-                ephemeral=True,
-            )
-            return
-        await interaction.followup.send(
-            "A new root password was sent to your private Discord DMs.", ephemeral=True
-        )
-    except Exception as exc:
-        await interaction.followup.send(
-            f"Password regeneration failed: `{str(exc)[:900]}`", ephemeral=True
-        )
-
-
-
 @vps_group.command(name="renew", description="Renew your VPS using the configured renewal policy")
 @app_commands.describe(vps_id="Numeric VPS ID")
 async def vps_renew(interaction: discord.Interaction, vps_id: int):
