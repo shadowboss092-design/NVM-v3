@@ -1,80 +1,114 @@
-# NVM Bot V3 — LXC Edition
+# ProxyNodes SHADOW VPS
 
-Made by **SHADOWBOSSALT**
-Repo: https://github.com/shadowboss092-design/NVM-v3
+**Developer:** Made by ShadowBossALT  
+**Repository:** https://github.com/shadowboss092-design/NVM-v3
 
-Fully automated Discord bot for managing LXC/LXD-based VPS containers — creation, resizing, suspension, port forwarding, multi-node support, and admin controls, all from Discord.
+ProxyNodes SHADOW VPS extends the existing NVM-v3 LXC/LXD Discord VPS manager. The upgrade is additive: it retains the legacy bot, SQLite VPS database, existing node adapter, prefix commands, and deployment workflows while adding a separately maintained slash-command extension.
+
+## Current implementation
+
+### Existing platform retained
+- LXC/LXD container lifecycle and provisioning.
+- SQLite VPS, node, invite referral, invite reward, and audit records.
+- Existing interactive prefix-command workflows and multi-node adapter.
+- Existing resource allocation, OS image validation, expiration, port forwarding, backup, and recovery features.
+
+### Added ProxyNodes extension
+- `/vps list` — list VPS records and query actual container state.
+- `/vps info <vps_id>` — show live VPS status and saved allocation.
+- `/vps manage <vps_id>` — interactive Start, Stop, Restart, and Refresh controls.
+- `/vps stats <vps_id>` — show allocation and query the existing stats adapter when available.
+- `/vps password <vps_id>` — regenerate the actual guest password and deliver it by DM.
+- `/vps renew <vps_id>` — use the existing renewal policy.
+- `/vps about` — ProxyNodes identity and command overview.
+- `/invites` — show valid invite count and next configured reward.
+- `/admin nodes` — list configured local and remote nodes for administrators.
+
+The extension verifies VPS ownership on every dashboard interaction and uses the existing LXC/LXD command adapter. It does not fabricate container state. Discord slash commands synchronize after the bot becomes ready.
 
 ## Requirements
 
-- A fresh Ubuntu or Debian server (root access)
-- A Discord Bot Token ([Discord Developer Portal](https://discord.com/developers/applications))
-- Your Discord User ID (main admin)
-- `git` installed (`sudo apt install git -y` if missing)
+- Ubuntu or Debian host with root access.
+- Python 3.10 or newer.
+- A Discord application/bot token.
+- Discord Message Content and Server Members privileged intents enabled in the Developer Portal when using legacy prefix and invite tracking features.
+- LXD/Incus CLI and a working initialized LXD/LXC daemon for local provisioning.
+- Remote nodes must already have a correctly configured authenticated node agent.
 
-## Installation (from GitHub)
+## Installation
 
-Clone the repo and run the installer as root:
+Clone the upgrade branch and run the installer as root:
 
 ```bash
-git clone https://github.com/shadowboss092-design/NVM-v3
+git clone -b feature/proxynodes-shadow-vps https://github.com/shadowboss092-design/NVM-v3.git
 cd NVM-v3
 chmod +x install.sh
 sudo ./install.sh
 ```
 
-Then follow the prompts:
-1. Choose your OS (Ubuntu / Debian) when prompted.
-2. Enter your **Discord Bot Token** and **Main Admin Discord ID** when asked.
+The installer:
+1. Installs the Python runtime and LXC/LXD host dependencies.
+2. Creates `/root/venv`.
+3. Installs dependencies from `requirements.txt`.
+4. Copies the existing bot and the new slash extension.
+5. Creates a private `/root/.env` file with mode 0600.
+6. Adds the extension import before the bot startup call without replacing the existing bot logic.
+7. Configures and restarts `bot.service`.
 
-> If you're not using GitHub, just place `bot.py` and `install.sh` in the same folder on your server and run `sudo ./install.sh` directly.
+The installer asks for the Discord token, owner Discord ID, VPS-user role ID, and command prefix. The default prefix is `.`.
 
-The script will:
-- Install and initialize LXD/LXC
-- Install Python 3, pip, and required packages (`discord.py`, `requests`)
-- Copy `bot.py` to `/root/bot.py`
-- Create and enable a `bot.service` systemd unit so the bot runs 24/7 and restarts on failure or reboot
+## Environment
 
-## Managing the Bot
-
-| Action | Command |
-|---|---|
-| Check status | `systemctl status bot` |
-| View live logs | `journalctl -u bot -f` |
-| Restart | `sudo systemctl restart bot` |
-| Stop | `sudo systemctl stop bot` |
-| Disable autostart | `sudo systemctl disable bot` |
-
-## Configuration
-
-Environment variables are set directly in `/etc/systemd/system/bot.service`. After editing that file, apply changes with:
+Copy `.env.example` to `.env` for manual configuration:
 
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl restart bot
+cp .env.example .env
+chmod 600 .env
+nano .env
 ```
 
-Key variables:
+| Variable | Purpose |
+|---|---|
+| `DISCORD_TOKEN` | Discord bot token (required) |
+| `ADMIN_ID` | Primary bot owner Discord ID |
+| `VPS_USER_ROLE_ID` | Role ID used by existing role-gated features |
+| `BOT_NAME` | Embed and bot display name |
+| `BOT_DEVELOPER` | Developer credit |
+| `PREFIX` | Prefix-command prefix |
+| `DEFAULT_STORAGE_POOL` | Preferred LXD storage pool |
+| `VPS_DB_PATH` | Optional absolute SQLite database path |
 
-| Variable | Description | Default |
-|---|---|---|
-| `DISCORD_TOKEN` | Your bot's token | — (required) |
-| `MAIN_ADMIN_ID` | Your Discord user ID. Supports **multiple IDs**, comma-separated (e.g. `id1,id2,id3`) | — (required) |
-| `BOT_NAME` | Display name used in embeds | `Svm-v9` |
-| `PREFIX` | Command prefix | `!` |
-| `VPS_USER_ROLE_ID` | Role ID granted to VPS owners | — |
-| `DEFAULT_STORAGE_POOL` | LXD storage pool name | `default` |
+Legacy deployments using `MAIN_ADMIN_ID` or `BOT_PREFIX` remain supported by the installer compatibility patch. Never commit `.env`, database files, node API keys, or logs. The repository includes `.gitignore` rules for these files.
 
-## Admin Management
+## Service management
 
-- `!admin-add @user` / `!admin-remove @user` — manage regular admins by mention (main admin only). Requires the user to be in the server.
-- `!add-admin <user_id>` / `!rm-admin <user_id>` — manage **main admins** by raw Discord ID (main admin only). Works even if the user isn't in the server yet. At least one main admin is always kept.
-- `!admin-list` — shows all main admins and regular admins.
+```bash
+systemctl status bot
+journalctl -u bot -f
+systemctl restart bot
+systemctl stop bot
+systemctl start bot
+```
 
-Multiple main admins are stored in the database (seeded from `MAIN_ADMIN_ID`), so changes made with `!add-admin`/`!rm-admin` persist across restarts.
+## Important security notes
 
-## Notes
+- Keep the bot host and Discord token private. The service runs with the permissions needed by its configured LXC/LXD backend.
+- Do not expose node-agent API keys or guest passwords in public channels.
+- Use a firewall and authenticated TLS for remote node agents.
+- Rotate any VPS password that has appeared in a screenshot, log, or public message.
+- The bot should never accept arbitrary shell text from Discord users.
+- Back up `vps.db` before upgrades or schema changes.
 
-- The bot runs as **root** because it directly manages LXC containers via `lxc`/`lxd` — keep the bot token and server access secured.
-- `vps.db` (SQLite) is created automatically in `/root` on first run and stores nodes, VPS records, admins, and settings.
-- Run `!help` in Discord after the bot is online to see the full command list.
+## Verification status and remaining work
+
+The repository upgrade branch contains the configuration template, ignore rules, dependency manifest, additive slash extension, and installer integration. The remote execution environment used for this change could not resolve GitHub from the local shell, so a full runtime test against a live Discord application and LXD host has **not** been performed here.
+
+The following must still be validated on the target host before production use:
+- Bot login and slash-command synchronization with the real application.
+- Start/stop/restart behavior for each configured local and remote node type.
+- Resource-usage adapter availability for `/vps stats`.
+- Password delivery with Discord DMs enabled.
+- Invite-cache accuracy under real member joins/leaves and reward claims.
+- Destructive-operation confirmations, reinstall workflow, and full admin slash deployment controls.
+
+Do not treat a successful Python syntax check or Git commit as proof that a real VPS deployment works.
