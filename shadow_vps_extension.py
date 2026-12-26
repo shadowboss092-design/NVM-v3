@@ -344,13 +344,6 @@ async def vps_about(interaction: discord.Interaction):
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-invites_command = app_commands.Command(
-    name="invites",
-    description="Show your valid invites and the next VPS reward",
-    callback=None,
-)
-
-
 async def _invites_callback(interaction: discord.Interaction):
     if interaction.guild_id is None:
         await interaction.response.send_message(
@@ -390,7 +383,11 @@ async def _invites_callback(interaction: discord.Interaction):
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
-invites_command.callback = _invites_callback
+invites_command = app_commands.Command(
+    name="invites",
+    description="Show your valid invites and the next VPS reward",
+    callback=_invites_callback,
+)
 
 
 admin_group = app_commands.Group(name="admin", description="ProxyNodes administrator tools")
