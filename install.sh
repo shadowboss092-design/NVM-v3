@@ -225,8 +225,8 @@ configure_env() {
         warn "Please enter a valid numeric Discord role ID."
     done
 
-    read -rp "$(echo -e "${CYN}Command prefix [1]: ${NC}")" PREFIX_INPUT
-    PREFIX_INPUT="${PREFIX_INPUT:-1}"
+    read -rp "$(echo -e "${CYN}Command prefix [.]: ${NC}")" PREFIX_INPUT
+    PREFIX_INPUT="${PREFIX_INPUT:-.}"
     if [[ "$PREFIX_INPUT" =~ [[:space:]] ]] || [ "${#PREFIX_INPUT}" -gt 5 ] || [[ "$PREFIX_INPUT" == /* ]]; then
         err "Prefix must be 1-5 characters, without spaces, and cannot start with /."
         exit 1
@@ -261,7 +261,8 @@ RestartSec=5
 TimeoutStartSec=180
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-/root/.env
-Environment=BOT_NAME=PROXY-VPS
+Environment=BOT_NAME=SHADOW VPS
+Environment=BOT_DEVELOPER=ShadowBossALT
 
 [Install]
 WantedBy=multi-user.target
@@ -316,3 +317,38 @@ main() {
 }
 
 main "$@"
+
+# ---------- ProxyNodes SHADOW VPS slash extension ----------
+# The legacy bot remains intact; load the additive slash extension before bot.run().
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$SCRIPT_DIR/shadow_vps_extension.py" ]; then
+    install -m 600 "$SCRIPT_DIR/shadow_vps_extension.py" /root/shadow_vps_extension.py
+    /root/venv/bin/python - <<'PY'
+from pathlib import Path
+target = Path("/root/bot.py")
+source = target.read_text()
+marker = "# Run the bot"
+hook = """# ProxyNodes SHADOW VPS extension (additive; existing commands remain intact)
+try:
+    import shadow_vps_extension
+    shadow_vps_extension.setup(bot)
+except Exception:
+    logger.exception("ProxyNodes SHADOW VPS extension failed to load")
+
+"""
+if "import shadow_vps_extension" not in source:
+    if marker not in source:
+        raise SystemExit("Could not find safe bot startup insertion point")
+    source = source.replace(marker, hook + marker, 1)
+    target.write_text(source)
+PY
+    systemctl restart bot
+    if systemctl is-active --quiet bot; then
+        step "ProxyNodes SHADOW VPS extension installed and service restarted."
+    else
+        err "Bot failed after extension install; inspect journalctl -u bot -n 80."
+        exit 1
+    fi
+else
+    warn "shadow_vps_extension.py is missing; existing bot installation was left intact."
+fi
