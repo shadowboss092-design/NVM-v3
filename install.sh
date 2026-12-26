@@ -261,7 +261,7 @@ RestartSec=5
 TimeoutStartSec=180
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-/root/.env
-Environment=BOT_NAME=SHADOW VPS
+Environment="BOT_NAME=SHADOW VPS"
 Environment=BOT_DEVELOPER=ShadowBossALT
 
 [Install]
@@ -323,6 +323,7 @@ main "$@"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -f "$SCRIPT_DIR/shadow_vps_extension.py" ]; then
     install -m 600 "$SCRIPT_DIR/shadow_vps_extension.py" /root/shadow_vps_extension.py
+    /root/venv/bin/python -m py_compile /root/shadow_vps_extension.py
     if [ -f "$SCRIPT_DIR/requirements.txt" ]; then
         /root/venv/bin/python -m pip install -r "$SCRIPT_DIR/requirements.txt"
     fi
